@@ -21,6 +21,8 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final k = KhataColors.of(context);
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
@@ -36,17 +38,17 @@ class EmptyState extends StatelessWidget {
                   width: 66,
                   height: 66,
                   decoration: BoxDecoration(
-                    color: KhataColors.creditSoft,
+                    color: k.creditSoft,
                     borderRadius: BorderRadius.circular(22),
                   ),
-                  child: Icon(icon, size: 28, color: KhataColors.brandDeep),
+                  child: Icon(icon, size: 28, color: k.brandDeep),
                 ),
                 const SizedBox(height: 18),
                 Text(
                   title,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: KhataColors.textPrimary,
+                  style: TextStyle(
+                    color: k.textPrimary,
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.3,
@@ -56,8 +58,8 @@ class EmptyState extends StatelessWidget {
                 Text(
                   subtitle,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: KhataColors.textSecondary,
+                  style: TextStyle(
+                    color: k.textSecondary,
                     fontSize: 13,
                     height: 1.5,
                   ),

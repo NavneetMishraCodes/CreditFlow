@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:credit_flow/utils/app_colors.dart';
 
-/// The app-wide canvas: a soft white-to-mint gradient with three colour glows.
+/// The app-wide canvas: a soft gradient with three colour glows.
 ///
 /// Painted once behind the whole navigator (see `MaterialApp.builder`) so every
 /// transparent screen and translucent card sits on the same depth. The glows are
@@ -14,48 +14,42 @@ class GlassBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final k = KhataColors.of(context);
+
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: <Color>[
-            KhataColors.backgroundTop,
-            KhataColors.background,
-            KhataColors.backgroundBottom,
+            k.backgroundTop,
+            k.background,
+            k.backgroundBottom,
           ],
-          stops: <double>[0, 0.45, 1],
+          stops: const <double>[0, 0.45, 1],
         ),
       ),
       child: Stack(
         fit: StackFit.expand,
         children: [
-          const Positioned(
+          Positioned(
             top: -180,
             right: -140,
             child: _Glow(
               size: 520,
-              inner: KhataColors.glowGreen,
-              outer: KhataColors.glowGreenFade,
+              inner: k.glowGreen,
+              outer: k.glowGreenFade,
             ),
           ),
-          const Positioned(
+          Positioned(
             bottom: -220,
             left: -160,
-            child: _Glow(
-              size: 560,
-              inner: KhataColors.glowTeal,
-              outer: KhataColors.glowTealFade,
-            ),
+            child: _Glow(size: 560, inner: k.glowTeal, outer: k.glowTealFade),
           ),
-          const Positioned(
+          Positioned(
             top: 300,
             left: -220,
-            child: _Glow(
-              size: 480,
-              inner: KhataColors.glowMint,
-              outer: KhataColors.glowMintFade,
-            ),
+            child: _Glow(size: 480, inner: k.glowMint, outer: k.glowMintFade),
           ),
           child,
         ],
@@ -65,11 +59,7 @@ class GlassBackdrop extends StatelessWidget {
 }
 
 class _Glow extends StatelessWidget {
-  const _Glow({
-    required this.size,
-    required this.inner,
-    required this.outer,
-  });
+  const _Glow({required this.size, required this.inner, required this.outer});
 
   final double size;
   final Color inner;

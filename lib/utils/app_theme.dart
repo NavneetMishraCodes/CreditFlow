@@ -5,44 +5,74 @@ import 'package:credit_flow/utils/app_colors.dart';
 
 /// Central Material 3 theme for CreditFlow.
 ///
-/// A light, translucent theme with iOS/macOS-style surfaces: transparent
-/// scaffolds over the shared `GlassBackdrop`, glass-toned fields, dark ink text
-/// and a soft fade-through page transition.
+/// One builder produces both themes from the [KhataColors] palette, so light and
+/// dark are the same design system with different tokens rather than two
+/// separately maintained looks.
 class AppTheme {
   AppTheme._();
 
-  static ThemeData light() {
-    const scheme = ColorScheme.light(
-      primary: KhataColors.brandDeep,
-      onPrimary: Colors.white,
-      primaryContainer: Color(0xFFD9F6E8),
-      onPrimaryContainer: Color(0xFF043324),
-      secondary: KhataColors.accent,
-      onSecondary: Colors.white,
-      secondaryContainer: KhataColors.accentSoft,
-      onSecondaryContainer: Color(0xFF04302C),
-      surface: Colors.white,
-      onSurface: KhataColors.textPrimary,
-      surfaceContainerLowest: Colors.white,
-      surfaceContainerLow: Color(0xFFF7FBF8),
-      surfaceContainer: Color(0xFFF2F8F4),
-      surfaceContainerHigh: Color(0xFFEDF4EF),
-      surfaceContainerHighest: Color(0xFFE7F0EA),
-      onSurfaceVariant: KhataColors.textSecondary,
-      outline: Color(0xFFD5E2DA),
-      outlineVariant: Color(0xFFE8F0EB),
-      error: KhataColors.debit,
-      onError: Colors.white,
-      shadow: KhataColors.shadow,
-    );
+  static ThemeData light() => _build(KhataColors.light);
+
+  static ThemeData dark() => _build(KhataColors.dark);
+
+  static ThemeData _build(KhataColors k) {
+    final isDark = k.isDark;
+
+    final scheme = isDark
+        ? ColorScheme.dark(
+            brightness: Brightness.dark,
+            primary: k.brandDeep,
+            onPrimary: k.inversePrimary,
+            primaryContainer: k.creditSoft,
+            onPrimaryContainer: k.textPrimary,
+            secondary: k.accent,
+            onSecondary: k.inversePrimary,
+            secondaryContainer: k.accentSoft,
+            onSecondaryContainer: k.textPrimary,
+            surface: k.surface,
+            onSurface: k.textPrimary,
+            surfaceContainerLowest: const Color(0xFF0A1712),
+            surfaceContainerLow: const Color(0xFF0D1B16),
+            surfaceContainer: const Color(0xFF101F19),
+            surfaceContainerHigh: const Color(0xFF15261F),
+            surfaceContainerHighest: const Color(0xFF1A2D25),
+            onSurfaceVariant: k.textSecondary,
+            outline: const Color(0xFF2A3F36),
+            outlineVariant: const Color(0xFF1E2F28),
+            error: k.debit,
+            onError: const Color(0xFF2A0710),
+            shadow: k.shadow,
+          )
+        : ColorScheme.light(
+            brightness: Brightness.light,
+            primary: k.brandDeep,
+            onPrimary: Colors.white,
+            primaryContainer: k.creditSoft,
+            onPrimaryContainer: const Color(0xFF043324),
+            secondary: k.accent,
+            onSecondary: Colors.white,
+            secondaryContainer: k.accentSoft,
+            onSecondaryContainer: const Color(0xFF04302C),
+            surface: k.surface,
+            onSurface: k.textPrimary,
+            surfaceContainerLowest: Colors.white,
+            surfaceContainerLow: const Color(0xFFF7FBF8),
+            surfaceContainer: const Color(0xFFF2F8F4),
+            surfaceContainerHigh: const Color(0xFFEDF4EF),
+            surfaceContainerHighest: const Color(0xFFE7F0EA),
+            onSurfaceVariant: k.textSecondary,
+            outline: const Color(0xFFD5E2DA),
+            outlineVariant: const Color(0xFFE8F0EB),
+            error: k.debit,
+            onError: Colors.white,
+            shadow: k.shadow,
+          );
 
     final base = ThemeData(useMaterial3: true, colorScheme: scheme);
+    final onBrand = isDark ? k.inversePrimary : Colors.white;
 
     final textTheme = base.textTheme
-        .apply(
-          bodyColor: KhataColors.textPrimary,
-          displayColor: KhataColors.textPrimary,
-        )
+        .apply(bodyColor: k.textPrimary, displayColor: k.textPrimary)
         .copyWith(
           displaySmall: const TextStyle(
             fontSize: 34,
@@ -65,23 +95,19 @@ class AppTheme {
             fontWeight: FontWeight.w700,
             letterSpacing: -0.2,
           ),
-          titleSmall: const TextStyle(
+          titleSmall: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w700,
             letterSpacing: 0.2,
-            color: KhataColors.textSecondary,
+            color: k.textSecondary,
           ),
           bodyLarge: const TextStyle(fontSize: 15, height: 1.4),
-          bodyMedium: const TextStyle(
+          bodyMedium: TextStyle(
             fontSize: 14,
             height: 1.45,
-            color: KhataColors.textSecondary,
+            color: k.textSecondary,
           ),
-          bodySmall: const TextStyle(
-            fontSize: 12.5,
-            height: 1.4,
-            color: KhataColors.textHint,
-          ),
+          bodySmall: TextStyle(fontSize: 12.5, height: 1.4, color: k.textHint),
           labelLarge: const TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w700,
@@ -90,11 +116,16 @@ class AppTheme {
         );
 
     return base.copyWith(
+      brightness: k.brightness,
+      // ThemeData.shadowColor defaults to opaque black, which painted a hard
+      // black ring around the floating action button on the light theme.
+      shadowColor: k.shadow,
       // The backdrop is painted once for the whole app in GlassBackdrop.
       scaffoldBackgroundColor: Colors.transparent,
-      canvasColor: KhataColors.surface,
+      canvasColor: k.surface,
       textTheme: textTheme,
-      appBarTheme: const AppBarTheme(
+      iconTheme: IconThemeData(color: k.textSecondary, size: 22),
+      appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
@@ -103,18 +134,18 @@ class AppTheme {
         titleSpacing: 20,
         systemOverlayStyle: SystemUiOverlayStyle(
           statusBarColor: Colors.transparent,
-          statusBarIconBrightness: Brightness.dark,
-          statusBarBrightness: Brightness.light,
-          systemNavigationBarColor: Color(0xFFF1F7F3),
-          systemNavigationBarIconBrightness: Brightness.dark,
+          statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+          statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+          systemNavigationBarColor: k.background,
+          systemNavigationBarIconBrightness: isDark
+              ? Brightness.light
+              : Brightness.dark,
+          systemNavigationBarDividerColor: Colors.transparent,
         ),
-        iconTheme: IconThemeData(color: KhataColors.textPrimary, size: 22),
-        actionsIconTheme: IconThemeData(
-          color: KhataColors.textSecondary,
-          size: 22,
-        ),
+        iconTheme: IconThemeData(color: k.textPrimary, size: 22),
+        actionsIconTheme: IconThemeData(color: k.textSecondary, size: 22),
         titleTextStyle: TextStyle(
-          color: KhataColors.textPrimary,
+          color: k.textPrimary,
           fontSize: 18,
           fontWeight: FontWeight.w700,
           letterSpacing: -0.3,
@@ -122,43 +153,40 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationThemeData(
         filled: true,
-        fillColor: Colors.white.withValues(alpha: 0.72),
+        fillColor: k.field,
         isDense: false,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 16,
         ),
-        labelStyle: const TextStyle(
-          color: KhataColors.textSecondary,
-          fontSize: 14,
-        ),
-        floatingLabelStyle: const TextStyle(
-          color: KhataColors.brandDeep,
+        labelStyle: TextStyle(color: k.textSecondary, fontSize: 14),
+        floatingLabelStyle: TextStyle(
+          color: k.brandDeep,
           fontSize: 13,
           fontWeight: FontWeight.w600,
         ),
-        hintStyle: const TextStyle(
-          color: KhataColors.textHint,
-          fontSize: 14,
+        hintStyle: TextStyle(color: k.textHint, fontSize: 14),
+        prefixIconColor: k.textSecondary,
+        suffixIconColor: k.textSecondary,
+        border: _border(k.isDark ? k.hairline : const Color(0xFFDCE8E1)),
+        enabledBorder: _border(
+          k.isDark ? k.hairline : const Color(0xFFDCE8E1),
         ),
-        prefixIconColor: KhataColors.textSecondary,
-        suffixIconColor: KhataColors.textSecondary,
-        border: _border(const Color(0xFFDCE8E1)),
-        enabledBorder: _border(const Color(0xFFDCE8E1)),
-        focusedBorder: _border(KhataColors.brand, width: 1.5),
-        errorBorder: _border(KhataColors.debit),
-        focusedErrorBorder: _border(KhataColors.debit, width: 1.5),
-        errorStyle: const TextStyle(
-          color: KhataColors.debit,
-          fontSize: 12,
-        ),
+        focusedBorder: _border(k.brand, width: 1.5),
+        errorBorder: _border(k.debit),
+        focusedErrorBorder: _border(k.debit, width: 1.5),
+        errorStyle: TextStyle(color: k.debit, fontSize: 12),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: KhataColors.brandDeep,
-          foregroundColor: Colors.white,
-          disabledBackgroundColor: const Color(0xFFD7E3DC),
-          disabledForegroundColor: Colors.white,
+          backgroundColor: k.brandDeep,
+          foregroundColor: onBrand,
+          disabledBackgroundColor: isDark
+              ? k.hairline
+              : const Color(0xFFD7E3DC),
+          disabledForegroundColor: isDark
+              ? k.textHint
+              : Colors.white,
           textStyle: const TextStyle(
             fontSize: 14.5,
             fontWeight: FontWeight.w700,
@@ -170,12 +198,25 @@ class AppTheme {
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 15),
         ),
       ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: k.textPrimary,
+          side: BorderSide(color: k.isDark ? k.glassBorder : k.hairline),
+          minimumSize: const Size.fromHeight(48),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        ),
+      ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: KhataColors.brandDeep,
-          foregroundColor: Colors.white,
-          disabledBackgroundColor: const Color(0xFFD7E3DC),
-          disabledForegroundColor: Colors.white,
+          backgroundColor: k.brandDeep,
+          foregroundColor: onBrand,
+          disabledBackgroundColor: isDark
+              ? k.hairline
+              : const Color(0xFFD7E3DC),
+          disabledForegroundColor: isDark ? k.textHint : Colors.white,
           elevation: 0,
           minimumSize: const Size.fromHeight(54),
           textStyle: const TextStyle(
@@ -190,21 +231,18 @@ class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: KhataColors.textSecondary,
-          textStyle: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-          ),
+          foregroundColor: k.textSecondary,
+          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
         ),
       ),
-      floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: KhataColors.brandDeep,
-        foregroundColor: Colors.white,
-        elevation: 3,
-        focusElevation: 3,
-        hoverElevation: 3,
-        highlightElevation: 5,
-        extendedTextStyle: TextStyle(
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: k.brandDeep,
+        foregroundColor: onBrand,
+        elevation: 2,
+        focusElevation: 2,
+        hoverElevation: 2,
+        highlightElevation: 4,
+        extendedTextStyle: const TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.1,
@@ -212,34 +250,27 @@ class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: const Color(0xFF0F2A20),
-        contentTextStyle: const TextStyle(
-          color: Colors.white,
-          fontSize: 14,
-        ),
-        actionTextColor: KhataColors.brandLight,
+        backgroundColor: isDark ? const Color(0xFF1B2C24) : const Color(0xFF0F2A20),
+        contentTextStyle: TextStyle(color: k.textPrimary, fontSize: 14),
+        actionTextColor: k.brandLight,
         elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         insetPadding: const EdgeInsets.all(16),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: KhataColors.surface,
+        backgroundColor: k.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 18,
-        shadowColor: KhataColors.shadowStrong,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(26),
-        ),
-        titleTextStyle: const TextStyle(
-          color: KhataColors.textPrimary,
+        shadowColor: k.shadowStrong,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+        titleTextStyle: TextStyle(
+          color: k.textPrimary,
           fontSize: 18,
           fontWeight: FontWeight.w700,
           letterSpacing: -0.2,
         ),
-        contentTextStyle: const TextStyle(
-          color: KhataColors.textSecondary,
+        contentTextStyle: TextStyle(
+          color: k.textSecondary,
           fontSize: 14,
           height: 1.5,
         ),
@@ -251,31 +282,29 @@ class AppTheme {
         elevation: 0,
       ),
       datePickerTheme: DatePickerThemeData(
-        backgroundColor: KhataColors.surface,
+        backgroundColor: k.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 12,
-        shadowColor: KhataColors.shadowStrong,
+        shadowColor: k.shadowStrong,
         headerBackgroundColor: Colors.transparent,
-        headerForegroundColor: KhataColors.textPrimary,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(26),
-        ),
+        headerForegroundColor: k.textPrimary,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: KhataColors.brandDeep,
-        linearTrackColor: KhataColors.hairline,
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: k.brandDeep,
+        linearTrackColor: k.hairline,
       ),
-      dividerTheme: const DividerThemeData(
-        color: KhataColors.divider,
+      dividerTheme: DividerThemeData(
+        color: k.divider,
         thickness: 1,
         space: 1,
       ),
       tooltipTheme: TooltipThemeData(
         decoration: BoxDecoration(
-          color: const Color(0xFF0F2A20),
+          color: isDark ? const Color(0xFF1B2C24) : const Color(0xFF0F2A20),
           borderRadius: BorderRadius.circular(10),
         ),
-        textStyle: const TextStyle(color: Colors.white, fontSize: 12),
+        textStyle: TextStyle(color: k.textPrimary, fontSize: 12),
       ),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: <TargetPlatform, PageTransitionsBuilder>{
@@ -312,11 +341,14 @@ class FadeSlidePageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
+    // Respect "reduce motion": cross-fade only, no movement.
+    final reduced = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     final curved = CurvedAnimation(
       parent: animation,
       curve: Curves.easeOutCubic,
       reverseCurve: Curves.easeInCubic,
     );
+    if (reduced) return FadeTransition(opacity: curved, child: child);
     return FadeTransition(
       opacity: curved,
       child: SlideTransition(

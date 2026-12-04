@@ -53,8 +53,33 @@ key.properties
 /android/app/.cxx/
 /android/.gradle/
 
-# Widget Preview related
-.widget_preview/
+# Firebase / Play services config (not used by CreditFlow, ignored so it can
+# never be committed by accident if added later)
+google-services.json
+GoogleService-Info.plist
+
+# ---- Local configuration and secrets ----
+# Supabase URL + publishable key for local builds. Copy
+# supabase.env.example.json to supabase.env.json and fill it in.
+/supabase.env.json
+.env
+.env.*
+!/.env.example
+!.env.example
+
+# Google OAuth client secrets / downloaded credential files must never be
+# committed; the client secret belongs in the Supabase dashboard only.
+client_secret*.json
+oauth-client*.json
+*credentials*.json
+*.pem
+*.p8
+*.p12
+
+# Supabase CLI local state
+supabase/.branches/
+supabase/.temp/
+supabase/.env
 
 # Local SQLite database (created at runtime)
 *.db
@@ -62,7 +87,8 @@ key.properties
 *.db-wal
 *.db-shm
 
-# Local installer downloads
+# Local installer downloads / image working copies
 *.deb
 *.rpm
 *.AppImage
+/img/*.bak

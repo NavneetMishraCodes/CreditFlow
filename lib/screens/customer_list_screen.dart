@@ -6,6 +6,7 @@ import 'package:credit_flow/models/customer.dart';
 import 'package:credit_flow/providers/ledger_provider.dart';
 import 'package:credit_flow/screens/customer_detail_screen.dart';
 import 'package:credit_flow/utils/app_colors.dart';
+import 'package:credit_flow/utils/motion.dart';
 import 'package:credit_flow/widgets/customer_card.dart';
 import 'package:credit_flow/widgets/empty_state.dart';
 import 'package:credit_flow/widgets/glass_bar.dart';
@@ -29,15 +30,13 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
     super.dispose();
   }
 
+  /// Matches against [Customer.searchKey], which is lowercased once when the
+  /// party is loaded, so a keystroke does one `contains` per row.
   List<Customer> _filter(List<Customer> customers) {
     final query = _query.trim().toLowerCase();
     if (query.isEmpty) return customers;
     return customers
-        .where(
-          (customer) =>
-              customer.name.toLowerCase().contains(query) ||
-              (customer.phone ?? '').toLowerCase().contains(query),
-        )
+        .where((customer) => customer.searchKey.contains(query))
         .toList(growable: false);
   }
 
@@ -48,10 +47,12 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final k = KhataColors.of(context);
     final provider = context.watch<LedgerProvider>();
     final customers = _filter(provider.customers);
     final isSearching = _query.trim().isNotEmpty;
     final topInset = glassAppBarInset(context);
+    final animateItems = Motion.entrance(context);
 
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -63,18 +64,21 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
               padding: const EdgeInsets.only(right: 20),
               child: Center(
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.7),
+                    color: k.isDark
+                        ? k.glassTop.withValues(alpha: k.glassTop.a * 0.5)
+                        : Colors.white.withValues(alpha: 0.7),
                     borderRadius: BorderRadius.circular(20),
-                    border:
-                        Border.all(color: Colors.white.withValues(alpha: 0.9)),
+                    border: Border.all(color: k.glassBorder),
                   ),
                   child: Text(
                     '${provider.customers.length}',
-                    style: const TextStyle(
-                      color: KhataColors.textSecondary,
+                    style: TextStyle(
+                      color: k.textSecondary,
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
                     ),
@@ -94,10 +98,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
               child: TextField(
                 controller: _searchController,
                 textInputAction: TextInputAction.search,
-                style: const TextStyle(
-                  color: KhataColors.textPrimary,
-                  fontSize: 15,
-                ),
+                style: TextStyle(color: k.textPrimary, fontSize: 15),
                 decoration: InputDecoration(
                   hintText: 'Search by name or phone',
                   filled: false,
@@ -116,7 +117,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                       : IconButton(
                           tooltip: 'Clear search',
                           icon: const Icon(Icons.close_rounded, size: 17),
-                          color: KhataColors.textHint,
+                          color: k.textHint,
                           onPressed: _clear,
                         ),
                 ),
@@ -138,7 +139,8 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                         ? null
                         : FilledButton(
                             onPressed: () =>
-                                Navigator.of(context).pushNamed('/add-customer'),
+                                Navigator.of(context)
+                                    .pushNamed('/add-customer'),
                             child: const Text('Add party'),
                           ),
                   )
@@ -154,9 +156,8 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                         customer: customer,
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
-                            builder: (_) => CustomerDetailScreen(
-                              customerId: customer.id!,
-                            ),
+                            builder: (_) =>
+                                CustomerDetailScreen(customerId: customer.id!),
                           ),
                         ),
                       );
@@ -164,13 +165,10 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                         padding: const EdgeInsets.only(bottom: 10),
                         child: card,
                       );
-                      if (index >= 12) return padded;
+                      if (!animateItems || index >= 12) return padded;
                       return padded
                           .animate()
-                          .fadeIn(
-                            duration: 240.ms,
-                            delay: (index * 30).ms,
-                          )
+                          .fadeIn(duration: 240.ms, delay: (index * 30).ms)
                           .slideY(
                             begin: 0.04,
                             end: 0,

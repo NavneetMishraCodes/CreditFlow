@@ -1,24 +1,16 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:credit_flow/app.dart';
+import 'package:credit_flow/config/supabase_config.dart';
 import 'package:credit_flow/database/database_factory.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Light theme everywhere, including the Android system bars.
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.dark,
-      statusBarBrightness: Brightness.light,
-      systemNavigationBarColor: Color(0xFFF1F7F3),
-      systemNavigationBarIconBrightness: Brightness.dark,
-      systemNavigationBarDividerColor: Colors.transparent,
-    ),
-  );
-  // Selects the on-device SQLite backend for this platform. Everything is
-  // still read and written from a single local file — no server, no network.
+  // Selects the on-device SQLite backend for this platform. Every screen reads
+  // from this file, so the app works with no network at all.
   initDatabaseFactory();
+  // A no-op when the build was not given SUPABASE_URL and a publishable key: the
+  // welcome screen then explains what is missing instead of failing to start.
+  await SupabaseConfig.initialize();
   runApp(const CreditFlowApp());
 }

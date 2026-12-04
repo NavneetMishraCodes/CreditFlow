@@ -15,10 +15,20 @@ import 'package:credit_flow/widgets/pressable.dart';
 import 'package:credit_flow/widgets/screen_header.dart';
 
 /// Form to record a credit (they owe you) or a payment (you received money).
+///
+/// Passing [transaction] switches the same form into edit mode; saving updates
+/// that entry in place so every dependent balance recomputes from one source.
 class AddTransactionScreen extends StatefulWidget {
-  const AddTransactionScreen({super.key, required this.customerId});
+  const AddTransactionScreen({
+    super.key,
+    required this.customerId,
+    this.transaction,
+  });
 
   final int customerId;
+  final Transaction? transaction;
+
+  bool get isEditing => transaction != null;
 
   @override
   State<AddTransactionScreen> createState() => _AddTransactionScreenState();
@@ -26,17 +36,26 @@ class AddTransactionScreen extends StatefulWidget {
 
 class _AddTransactionScreenState extends State<AddTransactionScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _amountController = TextEditingController();
-  final _noteController = TextEditingController();
+  late final TextEditingController _amountController;
+  late final TextEditingController _noteController;
 
   late final TextEditingController _dateController;
-  TransactionType _type = TransactionType.credit;
-  String _date = DateFormatter.todayIso();
+  late TransactionType _type;
+  late String _date;
   bool _isSaving = false;
 
   @override
   void initState() {
     super.initState();
+    final existing = widget.transaction;
+    _type = existing?.type ?? TransactionType.credit;
+    _date = existing?.date ?? DateFormatter.todayIso();
+    _amountController = TextEditingController(
+      text: existing == null
+          ? ''
+          : CurrencyFormatter.formatPlain(existing.amount).replaceAll(',', ''),
+    );
+    _noteController = TextEditingController(text: existing?.note ?? '');
     _dateController = TextEditingController(text: DateFormatter.display(_date));
   }
 
@@ -68,9 +87,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
     final amountPaise = CurrencyFormatter.parse(_amountController.text);
     if (amountPaise == null || amountPaise <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter a valid amount')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Enter a valid amount')));
       return;
     }
 
@@ -79,20 +97,41 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     final note = _noteController.text.trim();
 
     try {
-      await context.read<LedgerProvider>().addTransaction(
-            customerId: widget.customerId,
+      final ledger = context.read<LedgerProvider>();
+      final existing = widget.transaction;
+      if (existing != null) {
+        // Built explicitly so clearing the note actually clears it.
+        await ledger.updateTransaction(
+          Transaction(
+            id: existing.id,
+            uuid: existing.uuid,
+            customerId: existing.customerId,
+            customerUuid: existing.customerUuid,
             type: _type,
             amount: amountPaise,
             note: note.isEmpty ? null : note,
             date: _date,
-          );
+            createdAt: existing.createdAt,
+            updatedAt: existing.updatedAt,
+            syncState: existing.syncState,
+          ),
+        );
+      } else {
+        await ledger.addTransaction(
+          customerId: widget.customerId,
+          type: _type,
+          amount: amountPaise,
+          note: note.isEmpty ? null : note,
+          date: _date,
+        );
+      }
       if (!mounted) return;
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(true);
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not save entry. $error')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Could not save entry. $error')));
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -100,12 +139,20 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final k = KhataColors.of(context);
     final isCredit = _type == TransactionType.credit;
+    final isEditing = widget.isEditing;
 
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: GlassAppBar(
-        title: Text(isCredit ? 'Add credit' : 'Record payment'),
+        title: Text(
+          isEditing
+              ? 'Edit entry'
+              : isCredit
+              ? 'Add credit'
+              : 'Record payment',
+        ),
       ),
       body: SafeArea(
         top: false,
@@ -122,95 +169,102 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
             children: <Widget>[
               ScreenHeader(
                 eyebrow: isCredit ? 'Money they owe you' : 'Money they paid you',
-                title: 'New ledger entry',
+                title: isEditing ? 'Edit ledger entry' : 'New ledger entry',
                 subtitle: isCredit
                     ? 'Gave goods or cash on udhaar? Record it as a credit.'
                     : 'Received a payment? Record it to settle the balance.',
               ),
               const SizedBox(height: 22),
               GlassCard(
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  children: <Widget>[
-                    _TypeSelector(
-                      value: _type,
-                      onChanged: (value) => setState(() => _type = value),
-                    ),
-                    const SizedBox(height: 18),
-                    TextFormField(
-                      controller: _amountController,
-                      autofocus: true,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      inputFormatters: <TextInputFormatter>[
-                        FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-                      ],
-                      textInputAction: TextInputAction.next,
-                      style: const TextStyle(
-                        color: KhataColors.textPrimary,
-                        fontSize: 28,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.8,
-                      ),
-                      decoration: const InputDecoration(
-                        labelText: 'Amount',
-                        hintText: '0.00',
-                        prefixText: '₹ ',
-                        prefixStyle: TextStyle(
-                          color: KhataColors.textSecondary,
-                          fontSize: 19,
-                          fontWeight: FontWeight.w700,
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      children: <Widget>[
+                        _TypeSelector(
+                          value: _type,
+                          onChanged: (value) => setState(() => _type = value),
                         ),
-                      ),
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Amount is required';
-                        }
-                        final paise = CurrencyFormatter.parse(value);
-                        if (paise == null || paise <= 0) {
-                          return 'Enter a valid amount';
-                        }
-                        return null;
-                      },
+                        const SizedBox(height: 18),
+                        TextFormField(
+                          controller: _amountController,
+                          autofocus: !isEditing,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          inputFormatters: <TextInputFormatter>[
+                            FilteringTextInputFormatter.allow(
+                              RegExp(r'[0-9.]'),
+                            ),
+                          ],
+                          textInputAction: TextInputAction.next,
+                          style: TextStyle(
+                            color: k.textPrimary,
+                            fontSize: 28,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.8,
+                          ),
+                          decoration: InputDecoration(
+                            labelText: 'Amount',
+                            hintText: '0.00',
+                            prefixText: '₹ ',
+                            prefixStyle: TextStyle(
+                              color: k.textSecondary,
+                              fontSize: 19,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          validator: (value) {
+                            if (value == null || value.trim().isEmpty) {
+                              return 'Amount is required';
+                            }
+                            final paise = CurrencyFormatter.parse(value);
+                            if (paise == null || paise <= 0) {
+                              return 'Enter a valid amount';
+                            }
+                            // A ledger entry above ₹1 crore is almost certainly
+                            // a typo, and is rejected rather than stored.
+                            if (paise > 100000000000) {
+                              return 'Amount is too large';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 14),
+                        TextFormField(
+                          controller: _dateController,
+                          readOnly: true,
+                          onTap: _pickDate,
+                          style: TextStyle(color: k.textPrimary, fontSize: 15),
+                          decoration: const InputDecoration(
+                            labelText: 'Date',
+                            prefixIcon: Icon(
+                              Icons.calendar_today_rounded,
+                              size: 19,
+                            ),
+                            suffixIcon: Icon(
+                              Icons.expand_more_rounded,
+                              size: 20,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        TextFormField(
+                          controller: _noteController,
+                          textCapitalization: TextCapitalization.sentences,
+                          maxLines: 2,
+                          maxLength: 200,
+                          textInputAction: TextInputAction.done,
+                          onFieldSubmitted: (_) => _save(),
+                          style: TextStyle(color: k.textPrimary, fontSize: 15),
+                          decoration: const InputDecoration(
+                            labelText: 'Note (optional)',
+                            hintText: 'e.g. Rice wholesale, January',
+                            prefixIcon: Icon(Icons.notes_rounded, size: 19),
+                            alignLabelWithHint: true,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 14),
-                    TextFormField(
-                      controller: _dateController,
-                      readOnly: true,
-                      onTap: _pickDate,
-                      style: const TextStyle(
-                        color: KhataColors.textPrimary,
-                        fontSize: 15,
-                      ),
-                      decoration: const InputDecoration(
-                        labelText: 'Date',
-                        prefixIcon:
-                            Icon(Icons.calendar_today_rounded, size: 19),
-                        suffixIcon: Icon(Icons.expand_more_rounded, size: 20),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    TextFormField(
-                      controller: _noteController,
-                      textCapitalization: TextCapitalization.sentences,
-                      maxLines: 2,
-                      textInputAction: TextInputAction.done,
-                      onFieldSubmitted: (_) => _save(),
-                      style: const TextStyle(
-                        color: KhataColors.textPrimary,
-                        fontSize: 15,
-                      ),
-                      decoration: const InputDecoration(
-                        labelText: 'Note (optional)',
-                        hintText: 'e.g. Rice wholesale, January',
-                        prefixIcon: Icon(Icons.notes_rounded, size: 19),
-                        alignLabelWithHint: true,
-                      ),
-                    ),
-                  ],
-                ),
-              )
+                  )
                   .animate()
                   .fadeIn(duration: 380.ms)
                   .slideY(
@@ -221,7 +275,11 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                   ),
               const SizedBox(height: 24),
               GradientButton(
-                label: isCredit ? 'Save credit' : 'Save payment',
+                label: isEditing
+                    ? 'Save changes'
+                    : isCredit
+                    ? 'Save credit'
+                    : 'Save payment',
                 icon: Icons.check_rounded,
                 isLoading: _isSaving,
                 onPressed: _isSaving ? null : _save,
@@ -243,18 +301,18 @@ class _TypeSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final k = KhataColors.of(context);
     final isCredit = value == TransactionType.credit;
-    final color =
-        isCredit ? KhataColors.credit : KhataColors.debit;
-    final tint = isCredit ? KhataColors.creditSoft : KhataColors.debitSoft;
+    final color = isCredit ? k.credit : k.debit;
+    final tint = isCredit ? k.creditSoft : k.debitSoft;
 
     return Container(
       height: 52,
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.55),
+        color: k.field,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: KhataColors.hairline),
+        border: Border.all(color: k.hairline),
       ),
       child: Stack(
         children: <Widget>[
@@ -289,7 +347,7 @@ class _TypeSelector extends StatelessWidget {
                 child: _Segment(
                   label: 'Credit',
                   icon: Icons.south_west_rounded,
-                  color: KhataColors.credit,
+                  color: k.credit,
                   selected: isCredit,
                   onTap: () => onChanged(TransactionType.credit),
                 ),
@@ -298,7 +356,7 @@ class _TypeSelector extends StatelessWidget {
                 child: _Segment(
                   label: 'Payment',
                   icon: Icons.north_east_rounded,
-                  color: KhataColors.debit,
+                  color: k.debit,
                   selected: !isCredit,
                   onTap: () => onChanged(TransactionType.debit),
                 ),
@@ -328,6 +386,11 @@ class _Segment extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final k = KhataColors.of(context);
+    // The unselected label sits on the selector's own track, not on the page
+    // background; the hint tone measured 3.6:1 there in dark mode.
+    final effective = selected ? color : k.textSecondary;
+
     return Pressable(
       onTap: onTap,
       scale: 0.96,
@@ -335,16 +398,12 @@ class _Segment extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Icon(
-              icon,
-              size: 15,
-              color: selected ? color : KhataColors.textHint,
-            ),
+            Icon(icon, size: 15, color: effective),
             const SizedBox(width: 6),
             Text(
               label,
               style: TextStyle(
-                color: selected ? color : KhataColors.textHint,
+                color: effective,
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.1,

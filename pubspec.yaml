@@ -1,5 +1,5 @@
 name: credit_flow
-description: "CreditFlow — A local-only digital khata (ledger) app for small businesses. Manage customers, credit/debit transactions, and running balances entirely on-device with SQLite."
+description: "CreditFlow — an offline-first digital khata (ledger) for small businesses. Customers, credit/debit entries and running balances live in SQLite first and sync to a private Supabase Postgres database, with Google and email sign-in, per-account isolation and light/dark themes."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -48,6 +48,10 @@ dependencies:
   flutter_animate: ^4.5.0
   # Material 3 widgets and localisations (Flutter's current Material home).
   material_ui: ^1.12.0
+  supabase_flutter: ^2.18.3
+  uuid: ^4.6.0
+  connectivity_plus: ^7.3.2
+  shared_preferences: ^2.5.6
 
 dev_dependencies:
   flutter_test:

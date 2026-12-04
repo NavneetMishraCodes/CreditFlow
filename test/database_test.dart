@@ -19,34 +19,36 @@ void main() {
     await AppDatabase.instance.close();
   });
 
-  test('balance is computed in SQLite and cascade delete clears entries',
-      () async {
-    final repository = LedgerRepository();
-    final id = await repository.addCustomer(name: 'Asha');
+  test(
+    'balance is computed in SQLite and cascade delete clears entries',
+    () async {
+      final repository = LedgerRepository();
+      final id = await repository.addCustomer(name: 'Asha');
 
-    await repository.addTransaction(
-      customerId: id,
-      type: TransactionType.credit,
-      amount: 50000,
-      date: '2026-01-10',
-    );
-    await repository.addTransaction(
-      customerId: id,
-      type: TransactionType.debit,
-      amount: 20000,
-      date: '2026-01-11',
-    );
+      await repository.addTransaction(
+        customerId: id,
+        type: TransactionType.credit,
+        amount: 50000,
+        date: '2026-01-10',
+      );
+      await repository.addTransaction(
+        customerId: id,
+        type: TransactionType.debit,
+        amount: 20000,
+        date: '2026-01-11',
+      );
 
-    final customers = await repository.getCustomersWithBalances();
-    expect(customers, hasLength(1));
-    expect(customers.single.balance, 30000);
-    expect(await repository.getTransactionsForCustomer(id), hasLength(2));
+      final customers = await repository.getCustomersWithBalances();
+      expect(customers, hasLength(1));
+      expect(customers.single.balance, 30000);
+      expect(await repository.getTransactionsForCustomer(id), hasLength(2));
 
-    await repository.deleteCustomer(id);
-    expect(await repository.getCustomersWithBalances(), isEmpty);
-    // Only true when PRAGMA foreign_keys is enabled on the connection.
-    expect(await repository.getTransactionsForCustomer(id), isEmpty);
-  });
+      await repository.deleteCustomer(id);
+      expect(await repository.getCustomersWithBalances(), isEmpty);
+      // Only true when PRAGMA foreign_keys is enabled on the connection.
+      expect(await repository.getTransactionsForCustomer(id), isEmpty);
+    },
+  );
 
   test('a party with no entries balances to zero', () async {
     final repository = LedgerRepository();

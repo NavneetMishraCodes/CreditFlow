@@ -11,22 +11,27 @@ class TransactionTile extends StatelessWidget {
     super.key,
     required this.transaction,
     this.onDelete,
+    this.onEdit,
   });
 
   final Transaction transaction;
   final VoidCallback? onDelete;
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
+    final k = KhataColors.of(context);
     final isCredit = transaction.isCredit;
-    final color = isCredit ? KhataColors.credit : KhataColors.debit;
-    final tint = isCredit ? KhataColors.creditSoft : KhataColors.debitSoft;
+    final color = isCredit ? k.credit : k.debit;
+    final tint = isCredit ? k.creditSoft : k.debitSoft;
     final sign = isCredit ? '+' : '−';
     final note = transaction.note;
+    final trailingWidth = (onDelete != null ? 36 : 0) + (onEdit != null ? 36 : 0);
 
     return GlassCard(
-      padding: EdgeInsets.fromLTRB(12, 11, onDelete == null ? 14 : 4, 11),
+      padding: EdgeInsets.fromLTRB(12, 11, trailingWidth == 0 ? 14 : 4, 11),
       borderRadius: 20,
+      onTap: onEdit,
       child: Row(
         children: <Widget>[
           Container(
@@ -64,10 +69,7 @@ class TransactionTile extends StatelessWidget {
                       : transaction.dateDisplay,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: KhataColors.textHint,
-                    fontSize: 11.5,
-                  ),
+                  style: TextStyle(color: k.textHint, fontSize: 11.5),
                 ),
               ],
             ),
@@ -80,13 +82,23 @@ class TransactionTile extends StatelessWidget {
               fontSize: 14.5,
               fontWeight: FontWeight.w700,
               letterSpacing: -0.2,
-              fontFeatures: const <FontFeature>[
-                FontFeature.tabularFigures(),
-              ],
+              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
             ),
           ),
-          if (onDelete != null) ...<Widget>[
-            const SizedBox(width: 4),
+          if (onEdit != null)
+            SizedBox(
+              width: 36,
+              height: 36,
+              child: IconButton(
+                onPressed: onEdit,
+                tooltip: 'Edit entry',
+                padding: EdgeInsets.zero,
+                iconSize: 16,
+                color: k.textHint,
+                icon: const Icon(Icons.edit_outlined),
+              ),
+            ),
+          if (onDelete != null)
             SizedBox(
               width: 36,
               height: 36,
@@ -95,11 +107,10 @@ class TransactionTile extends StatelessWidget {
                 tooltip: 'Delete entry',
                 padding: EdgeInsets.zero,
                 iconSize: 17,
-                color: KhataColors.textHint,
+                color: k.textHint,
                 icon: const Icon(Icons.delete_outline_rounded),
               ),
             ),
-          ],
         ],
       ),
     );

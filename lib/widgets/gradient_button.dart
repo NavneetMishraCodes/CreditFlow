@@ -10,6 +10,7 @@ class GradientButton extends StatelessWidget {
     required this.label,
     this.onPressed,
     this.icon,
+    this.leading,
     this.isLoading = false,
     this.height = 54,
   });
@@ -17,11 +18,16 @@ class GradientButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
+
+  /// An arbitrary leading widget, used for the Google glyph.
+  final Widget? leading;
+
   final bool isLoading;
   final double height;
 
   @override
   Widget build(BuildContext context) {
+    final k = KhataColors.of(context);
     final isEnabled = onPressed != null && !isLoading;
 
     return Semantics(
@@ -38,16 +44,12 @@ class GradientButton extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 24),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                colors: KhataColors.brandGradient,
-              ),
+              gradient: k.brandFill,
               borderRadius: BorderRadius.circular(18),
               boxShadow: isEnabled
                   ? <BoxShadow>[
                       BoxShadow(
-                        color: KhataColors.brandDeep.withValues(alpha: 0.32),
+                        color: k.brandDeep.withValues(alpha: 0.32),
                         blurRadius: 22,
                         spreadRadius: -4,
                         offset: const Offset(0, 10),
@@ -68,7 +70,10 @@ class GradientButton extends StatelessWidget {
                   : Row(
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
-                        if (icon != null) ...<Widget>[
+                        if (leading != null) ...<Widget>[
+                          leading!,
+                          const SizedBox(width: 9),
+                        ] else if (icon != null) ...<Widget>[
                           Icon(icon, size: 19, color: Colors.white),
                           const SizedBox(width: 8),
                         ],

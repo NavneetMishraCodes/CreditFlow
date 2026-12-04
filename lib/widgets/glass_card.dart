@@ -3,9 +3,10 @@ import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:credit_flow/utils/app_colors.dart';
+import 'package:credit_flow/utils/motion.dart';
 
-/// A glass-morphism surface: translucent white gradient, hairline light edge,
-/// soft shadow and a light press-scale when tappable.
+/// A glass-morphism surface: translucent gradient, hairline light edge, soft
+/// shadow and a light press-scale when tappable.
 ///
 /// [blur] defaults to `0`. A `BackdropFilter` per card is the single most
 /// expensive thing a scrolling list can do, and against the shared
@@ -49,27 +50,26 @@ class _GlassCardState extends State<GlassCard> {
 
   @override
   Widget build(BuildContext context) {
+    final k = KhataColors.of(context);
     final radius = BorderRadius.circular(widget.borderRadius);
-    final border = Border.all(
-      color: widget.borderColor ?? KhataColors.glassBorder,
-    );
+    final border = Border.all(color: widget.borderColor ?? k.glassBorder);
     final shadows = widget.shadow
-        ? const <BoxShadow>[
+        ? <BoxShadow>[
             BoxShadow(
-              color: KhataColors.shadow,
+              color: k.shadow,
               blurRadius: 28,
               spreadRadius: -8,
-              offset: Offset(0, 14),
+              offset: const Offset(0, 14),
             ),
             BoxShadow(
-              color: KhataColors.shadowStrong,
+              color: k.shadowStrong,
               blurRadius: 4,
               spreadRadius: -1,
-              offset: Offset(0, 1),
+              offset: const Offset(0, 1),
             ),
           ]
         : null;
-    final gradient = widget.gradient ?? KhataColors.glassGradient;
+    final gradient = widget.gradient ?? k.glassGradient;
 
     final content = Padding(padding: widget.padding, child: widget.child);
 
@@ -121,23 +121,36 @@ class _GlassCardState extends State<GlassCard> {
       surface = ClipRRect(borderRadius: radius, child: surface);
     }
 
+    // A non-tappable card has no press state to animate, so it does not get an
+    // implicit animation widget (and its ticker) at all.
+    if (widget.onTap == null) {
+      return Padding(
+        padding: widget.margin ?? EdgeInsets.zero,
+        child: surface,
+      );
+    }
+
+    final scale = Motion.scale(context, 0.979);
+
     return Padding(
       padding: widget.margin ?? EdgeInsets.zero,
       child: Semantics(
-        button: widget.onTap != null,
-        container: widget.onTap != null,
+        button: true,
+        container: true,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap,
-          onTapDown: widget.onTap == null ? null : (_) => _setPressed(true),
-          onTapUp: widget.onTap == null ? null : (_) => _setPressed(false),
-          onTapCancel: widget.onTap == null ? null : () => _setPressed(false),
-          child: AnimatedScale(
-            scale: _pressed ? 0.979 : 1,
-            duration: const Duration(milliseconds: 140),
-            curve: Curves.easeOutCubic,
-            child: surface,
-          ),
+          onTapDown: (_) => _setPressed(true),
+          onTapUp: (_) => _setPressed(false),
+          onTapCancel: () => _setPressed(false),
+          child: scale == 1
+              ? surface
+              : AnimatedScale(
+                  scale: _pressed ? scale : 1,
+                  duration: const Duration(milliseconds: 140),
+                  curve: Curves.easeOutCubic,
+                  child: surface,
+                ),
         ),
       ),
     );

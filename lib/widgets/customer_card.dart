@@ -7,11 +7,7 @@ import 'package:credit_flow/widgets/glass_card.dart';
 
 /// A glass customer row for the dashboard and the parties list.
 class CustomerCard extends StatelessWidget {
-  const CustomerCard({
-    super.key,
-    required this.customer,
-    required this.onTap,
-  });
+  const CustomerCard({super.key, required this.customer, required this.onTap});
 
   final Customer customer;
   final VoidCallback onTap;
@@ -25,14 +21,15 @@ class CustomerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final k = KhataColors.of(context);
     final balance = customer.balance;
-    final color = KhataColors.forBalance(balance);
-    final tint = KhataColors.tintForBalance(balance);
+    final color = k.forBalance(balance);
+    final tint = k.tintForBalance(balance);
     final caption = balance > 0
         ? 'owes you'
         : balance < 0
-            ? 'you owe'
-            : 'settled';
+        ? 'you owe'
+        : 'settled';
     final hasPhone = customer.phone != null && customer.phone!.isNotEmpty;
 
     return GlassCard(
@@ -70,8 +67,8 @@ class CustomerCard extends StatelessWidget {
                   customer.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: KhataColors.textPrimary,
+                  style: TextStyle(
+                    color: k.textPrimary,
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.15,
@@ -83,9 +80,7 @@ class CustomerCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: hasPhone
-                        ? KhataColors.textSecondary
-                        : KhataColors.textHint,
+                    color: hasPhone ? k.textSecondary : k.textHint,
                     fontSize: 12,
                   ),
                 ),
@@ -118,8 +113,8 @@ class CustomerCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   caption,
-                  style: const TextStyle(
-                    color: KhataColors.textHint,
+                  style: TextStyle(
+                    color: k.textHint,
                     fontSize: 10.5,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.2,
@@ -129,11 +124,7 @@ class CustomerCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 2),
-          const Icon(
-            Icons.chevron_right_rounded,
-            size: 20,
-            color: KhataColors.textHint,
-          ),
+          Icon(Icons.chevron_right_rounded, size: 20, color: k.textHint),
         ],
       ),
     );

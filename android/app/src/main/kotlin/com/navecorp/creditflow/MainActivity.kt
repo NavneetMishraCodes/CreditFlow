@@ -1,4 +1,4 @@
-package com.example.credit_flow
+package com.navecorp.creditflow
 
 import io.flutter.embedding.android.FlutterActivity
 

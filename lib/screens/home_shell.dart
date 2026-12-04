@@ -49,15 +49,16 @@ class _GlassTabBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final k = KhataColors.of(context);
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(16, 0, 16, 10 + bottomInset * 0.5),
       child: GlassBar(
         sigma: 24,
-        opacity: 0.86,
+        opacity: k.isDark ? 0.82 : 0.86,
         borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.95)),
+        border: Border.all(color: k.glassBorder),
         child: SizedBox(
           height: 68,
           child: Row(
@@ -82,8 +83,7 @@ class _GlassTabBar extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               _AddPartyButton(
-                onTap: () =>
-                    Navigator.of(context).pushNamed('/add-customer'),
+                onTap: () => Navigator.of(context).pushNamed('/add-customer'),
               ),
               const SizedBox(width: 8),
             ],
@@ -111,7 +111,8 @@ class _TabItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? KhataColors.brandDeep : KhataColors.textHint;
+    final k = KhataColors.of(context);
+    final color = selected ? k.brandDeep : k.textHint;
 
     return Pressable(
       onTap: onTap,
@@ -127,7 +128,7 @@ class _TabItem extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             decoration: BoxDecoration(
               color: selected
-                  ? KhataColors.brand.withValues(alpha: 0.12)
+                  ? k.brand.withValues(alpha: k.isDark ? 0.18 : 0.12)
                   : Colors.transparent,
               borderRadius: BorderRadius.circular(18),
             ),
@@ -161,6 +162,8 @@ class _AddPartyButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final k = KhataColors.of(context);
+
     return Pressable(
       onTap: onTap,
       scale: 0.92,
@@ -171,15 +174,11 @@ class _AddPartyButton extends StatelessWidget {
           width: 48,
           height: 48,
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: KhataColors.brandGradient,
-            ),
+            gradient: k.brandFill,
             borderRadius: BorderRadius.circular(16),
             boxShadow: <BoxShadow>[
               BoxShadow(
-                color: KhataColors.brandDeep.withValues(alpha: 0.34),
+                color: k.brandDeep.withValues(alpha: 0.34),
                 blurRadius: 18,
                 spreadRadius: -4,
                 offset: const Offset(0, 8),

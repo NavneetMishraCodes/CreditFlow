@@ -6,6 +6,7 @@ import 'package:credit_flow/models/customer.dart';
 import 'package:credit_flow/providers/ledger_provider.dart';
 import 'package:credit_flow/repositories/ledger_repository.dart';
 import 'package:credit_flow/screens/dashboard_screen.dart';
+import 'package:credit_flow/sync/sync_controller.dart';
 import 'package:credit_flow/utils/app_theme.dart';
 
 /// Returns a fixed customer list without touching SQLite.
@@ -18,19 +19,22 @@ class _StubRepository extends LedgerRepository {
   Future<List<Customer>> getCustomersWithBalances() async => customers;
 }
 
-Widget _app(LedgerProvider provider) {
-  return ChangeNotifierProvider.value(
-    value: provider,
-    child: MaterialApp(
-      theme: AppTheme.light(),
-      home: const DashboardScreen(),
-    ),
+Widget _app(LedgerProvider ledger) {
+  return MultiProvider(
+    providers: [
+      ChangeNotifierProvider.value(value: ledger),
+      // The dashboard chrome shows sync state; it stays signed-out here, which is
+      // exactly the state of a build with no account.
+      ChangeNotifierProvider<SyncController>(create: (_) => SyncController()),
+    ],
+    child: MaterialApp(theme: AppTheme.light(), home: const DashboardScreen()),
   );
 }
 
 void main() {
-  testWidgets('shows the empty state when there are no parties',
-      (tester) async {
+  testWidgets('shows the empty state when there are no parties', (
+    tester,
+  ) async {
     final provider = LedgerProvider(repository: _StubRepository(const []))
       ..load();
     addTearDown(provider.dispose);

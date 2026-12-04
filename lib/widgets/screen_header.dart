@@ -17,13 +17,15 @@ class ScreenHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final k = KhataColors.of(context);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Text(
           eyebrow.toUpperCase(),
-          style: const TextStyle(
-            color: KhataColors.brandDeep,
+          style: TextStyle(
+            color: k.brandDeep,
             fontSize: 11.5,
             fontWeight: FontWeight.w700,
             letterSpacing: 1.3,
@@ -32,8 +34,8 @@ class ScreenHeader extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           title,
-          style: const TextStyle(
-            color: KhataColors.textPrimary,
+          style: TextStyle(
+            color: k.textPrimary,
             fontSize: 28,
             fontWeight: FontWeight.w800,
             letterSpacing: -1,
@@ -44,8 +46,8 @@ class ScreenHeader extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             subtitle!,
-            style: const TextStyle(
-              color: KhataColors.textSecondary,
+            style: TextStyle(
+              color: k.textSecondary,
               fontSize: 13.5,
               height: 1.45,
             ),
